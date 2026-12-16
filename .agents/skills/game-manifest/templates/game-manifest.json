@@ -1,0 +1,79 @@
+{
+  "$schema": "./.agents/skills/game-manifest/game-manifest.schema.json",
+  "schemaVersion": 1,
+  "slug": "my-game",
+  "title": "My Game",
+  "tagline": "TBD",
+  "summary": "TBD",
+  "description": "TBD",
+  "genres": [],
+  "features": [],
+  "status": "in-development",
+  "release": "TBA",
+  "version": null,
+  "publisher": "Posh Games",
+  "developer": "Posh Games",
+  "repository": "https://github.com/PoshTools/my-game",
+  "engine": {
+    "name": "Unity",
+    "version": "6000.3.29f1",
+    "renderPipeline": "URP"
+  },
+  "players": {
+    "min": 1,
+    "max": 1,
+    "label": "Single player",
+    "modes": ["single-player"]
+  },
+  "input": ["keyboard-mouse"],
+  "languages": ["en"],
+  "ageRating": null,
+  "platforms": {
+    "web": "planned",
+    "windows": "available",
+    "macos": "planned",
+    "linux": "planned",
+    "steamdeck": "planned"
+  },
+  "requirements": {
+    "minimum": {
+      "os": "TBD",
+      "processor": "TBD",
+      "memory": "TBD",
+      "graphics": "TBD",
+      "storage": "TBD"
+    },
+    "recommended": {
+      "os": "TBD",
+      "processor": "TBD",
+      "memory": "TBD",
+      "graphics": "TBD",
+      "storage": "TBD"
+    },
+    "basis": "unknown"
+  },
+  "media": {
+    "cover": null,
+    "icon": null,
+    "screenshots": [],
+    "trailer": null
+  },
+  "playUrl": null,
+  "stores": {
+    "steam": {
+      "status": "planned",
+      "appId": null,
+      "url": null
+    }
+  },
+  "purchase": {
+    "price": null,
+    "currency": "USD",
+    "stripePaymentLink": null
+  },
+  "landing": {
+    "weight": 100,
+    "colors": ["#4b2a6b", "#c4793b"]
+  },
+  "updated": "2026-01-01"
+}

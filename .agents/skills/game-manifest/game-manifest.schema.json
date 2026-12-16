@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/PoshTools/game-skills/skills/game-manifest/game-manifest.schema.json",
+  "title": "Posh Games game manifest",
+  "description": "game-manifest.json at the root of a game repository: what the game is, where it runs and where to get it. posh.games (PoshTools/games-landing) is built from these.",
+  "type": "object",
+  "required": ["schemaVersion", "slug", "title", "tagline", "summary", "description", "status", "players", "platforms", "requirements", "media", "stores", "purchase"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "slug": {
+      "description": "Lowercase-with-dashes id. The folder name on posh.games and the web build path: https://play.posh.games/<slug>/. Usually the repository name.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "title": { "description": "The game's display name.", "type": "string", "minLength": 1 },
+    "tagline": { "description": "One short line, under about 60 characters.", "type": "string", "minLength": 1, "maxLength": 90 },
+    "summary": { "description": "One or two sentences for cards and store blurbs, under about 200 characters.", "type": "string", "minLength": 1, "maxLength": 300 },
+    "description": { "description": "The full pitch in Markdown: a few short paragraphs.", "type": "string", "minLength": 1 },
+    "genres": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "features": { "description": "Short bullet points, three to six.", "type": "array", "items": { "type": "string" } },
+    "status": {
+      "type": "string",
+      "enum": ["prototype", "in-development", "early-access", "released", "on-hold"]
+    },
+    "release": {
+      "description": "Release date (YYYY-MM-DD), month (YYYY-MM), year (YYYY), or TBA.",
+      "type": "string",
+      "pattern": "^(TBA|\\d{4}(-\\d{2}(-\\d{2})?)?)$"
+    },
+    "version": { "description": "The current player version (Unity's bundleVersion), if one is set.", "type": ["string", "null"] },
+    "publisher": { "type": "string" },
+    "developer": { "type": "string" },
+    "repository": { "type": "string", "format": "uri" },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "renderPipeline": { "type": "string" }
+      }
+    },
+    "players": {
+      "type": "object",
+      "required": ["min", "max", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "min": { "type": "integer", "minimum": 1 },
+        "max": { "type": "integer", "minimum": 1 },
+        "label": { "description": "How the site shows it: \"Single player\", \"1–4 players\".", "type": "string" },
+        "modes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["single-player", "local-multiplayer", "online-multiplayer", "co-op", "pvp", "shared-screen", "split-screen"] }
+        }
+      }
+    },
+    "input": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["keyboard-mouse", "gamepad", "touch"] }
+    },
+    "languages": { "description": "BCP 47 codes of the languages the game ships in.", "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "ageRating": { "type": ["string", "null"] },
+    "platforms": {
+      "description": "Where the game runs. available: you can play it there now. coming-soon: a build for it is being made. planned: intended, not started. unsupported: not intended.",
+      "type": "object",
+      "required": ["web", "windows", "macos", "linux", "steamdeck"],
+      "additionalProperties": false,
+      "properties": {
+        "web": { "$ref": "#/$defs/availability" },
+        "windows": { "$ref": "#/$defs/availability" },
+        "macos": { "$ref": "#/$defs/availability" },
+        "linux": { "$ref": "#/$defs/availability" },
+        "steamdeck": { "$ref": "#/$defs/availability" }
+      }
+    },
+    "requirements": {
+      "description": "PC hardware. Leave a field TBD rather than guess; basis says where the numbers came from.",
+      "type": "object",
+      "required": ["recommended"],
+      "additionalProperties": false,
+      "properties": {
+        "minimum": { "$ref": "#/$defs/spec" },
+        "recommended": { "$ref": "#/$defs/spec" },
+        "basis": {
+          "description": "How the specs were found: measured (with which machine and settings), estimated (from what), or unknown.",
+          "type": "string"
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cover": { "description": "16:9 key art. A repository-relative path or an https URL.", "type": ["string", "null"] },
+        "icon": { "description": "Square icon, 512 px or more. A repository-relative path or an https URL.", "type": ["string", "null"] },
+        "screenshots": {
+          "description": "In-game screenshots, best first. Repository-relative paths or https URLs. 1920x1080 PNG preferred.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "trailer": { "description": "A video URL (YouTube, Vimeo or a direct file).", "type": ["string", "null"] }
+      }
+    },
+    "playUrl": {
+      "description": "Where the browser build plays. Omit to use https://play.posh.games/<slug>/.",
+      "type": ["string", "null"]
+    },
+    "stores": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "steam": {
+          "type": "object",
+          "required": ["status"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "$ref": "#/$defs/availability" },
+            "appId": { "type": ["integer", "null"] },
+            "url": {
+              "description": "The store page, https://store.steampowered.com/app/<appId>/<name>/. Empty until the page exists.",
+              "type": ["string", "null"]
+            }
+          }
+        },
+        "itch": {
+          "type": "object",
+          "required": ["status"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "$ref": "#/$defs/availability" },
+            "url": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "purchase": {
+      "description": "Buying directly on posh.games.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "price": { "description": "The price as a number in currency units (9.99), or null for not set.", "type": ["number", "null"], "minimum": 0 },
+        "currency": { "description": "ISO 4217 code.", "type": "string", "pattern": "^[A-Z]{3}$" },
+        "stripePaymentLink": {
+          "description": "A Stripe Payment Link (https://buy.stripe.com/...). Null disables checkout.",
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "landing": {
+      "description": "Presentation hints only posh.games uses.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "weight": { "description": "Sort order on the site, lowest first.", "type": "integer" },
+        "colors": {
+          "description": "Two hex colours for placeholder art gradients.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "updated": { "description": "When this file was last regenerated (YYYY-MM-DD).", "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+  },
+  "$defs": {
+    "availability": { "type": "string", "enum": ["available", "coming-soon", "planned", "unsupported"] },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "os": { "type": "string" },
+        "processor": { "type": "string" },
+        "memory": { "type": "string" },
+        "graphics": { "type": "string" },
+        "storage": { "type": "string" },
+        "directx": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

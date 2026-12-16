@@ -33,3 +33,6 @@ out/
 # OS noise
 .DS_Store
 Thumbs.db
+
+# Claude Code skill links (made by Link-AgentSkills.ps1)
+.claude/skills/

@@ -1,0 +1,86 @@
+{
+  "$schema": "./.agents/skills/game-manifest/game-manifest.schema.json",
+  "schemaVersion": 1,
+  "slug": "brickwave84",
+  "title": "Brickwave '84",
+  "tagline": "Neon brick-breaking. Rad upgrades. One more run.",
+  "summary": "A synthwave arcade brick-breaker with roguelite runs: clear seeded stages, catch or dodge falling capsules, and draft permanent upgrades until the run goes gloriously off the rails.",
+  "description": "Brickwave '84 is a lost 1984 arcade cabinet that plays like a roguelite. Every run is a fast climb through seeded, procedurally built stages: break the wall, keep the ball alive, and decide which falling capsules are worth the risk.\n\nClear a stage and pick 1 of 3 permanent upgrades. Wider paddle, extra balls on every serve, more drops, bigger explosions: stack them into a build that gets wilder the deeper you go, while harder boards, moving and spinning bricks, and power-downs like fog and lag spikes push back.\n\nThe same Tape ID always deals the same stages, drops and drafts, so a great run can be replayed, shared and beaten. Tune the difficulty, score mode and drop pool before you launch, then chase the high score.",
+  "genres": ["Arcade", "Action", "Roguelite"],
+  "features": [
+    "Seeded runs: the same Tape ID deals the same stages, drops and drafts",
+    "Pick 1 of 3 permanent upgrades after every cleared stage",
+    "36 falling capsules to catch or dodge, from multi-ball and lasers to fog and lag spikes",
+    "Brick Missiles, spinning bricks, Blacklight stages and combo bonuses",
+    "Tune difficulty, score mode, drop pool and theme before every run",
+    "Neon arcade-cabinet look with glowing balls and rolling scanlines"
+  ],
+  "status": "in-development",
+  "release": "TBA",
+  "version": "1.0.0",
+  "publisher": "Posh Games",
+  "developer": "Posh Games",
+  "repository": "https://github.com/PoshTools/brickwave84",
+  "engine": {
+    "name": "Unity",
+    "version": "6000.3.6f1",
+    "renderPipeline": "URP"
+  },
+  "players": {
+    "min": 1,
+    "max": 1,
+    "label": "Single player",
+    "modes": ["single-player"]
+  },
+  "input": ["keyboard-mouse"],
+  "languages": ["en"],
+  "ageRating": null,
+  "platforms": {
+    "web": "planned",
+    "windows": "available",
+    "macos": "planned",
+    "linux": "planned",
+    "steamdeck": "planned"
+  },
+  "requirements": {
+    "minimum": {
+      "os": "Windows 10 64-bit or later",
+      "processor": "TBD",
+      "memory": "TBD",
+      "graphics": "TBD",
+      "storage": "TBD"
+    },
+    "recommended": {
+      "os": "Windows 10 64-bit or later",
+      "processor": "TBD",
+      "memory": "TBD",
+      "graphics": "TBD",
+      "storage": "TBD"
+    },
+    "basis": "unknown; os from the Unity 6 Windows 64-bit build target, nothing measured yet"
+  },
+  "media": {
+    "cover": null,
+    "icon": null,
+    "screenshots": [],
+    "trailer": null
+  },
+  "playUrl": null,
+  "stores": {
+    "steam": {
+      "status": "planned",
+      "appId": null,
+      "url": null
+    }
+  },
+  "purchase": {
+    "price": null,
+    "currency": "USD",
+    "stripePaymentLink": null
+  },
+  "landing": {
+    "weight": 30,
+    "colors": ["#b8325a", "#ffd166"]
+  },
+  "updated": "2026-12-16"
+}

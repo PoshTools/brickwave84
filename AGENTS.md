@@ -102,6 +102,15 @@ python .codex/skills/unity-tests/scripts/run_unity_tests.py --platform editmode
 - `.codex/skills/repo-maintenance/`: refresh durable repo guidance and local skills after substantial work.
 - `Installer/`: WiX-backed Windows MSI packaging with generated synthwave installer art.
 
+## Shared Game Skills
+
+- [PoshTools/game-skills](https://github.com/PoshTools/game-skills) (private; `gh auth login` first) holds the agent skills every Posh Games repository shares: session start, project docs, headless Unity batch and editor control, build-and-verify, the localhost game control port, the Blender art pipeline, Windows installers, and the game manifest. Game-specific skills (such as `breakout-svg-art`) stay in this repo.
+- Installed shared skills live in `.agents/skills/` (committed) and are pinned to a game-skills commit in `game-skills-lock.json`. Currently installed: `game-skills-setup`, `game-manifest`. A local checkout is usually at `C:\src\game-skills`.
+- Claude Code sees them through junctions in `.claude/skills/` (ignored). After cloning or in a new worktree, run `pwsh .agents/skills/game-skills-setup/scripts/Link-AgentSkills.ps1`.
+- Install more with `& .agents/skills/game-skills-setup/scripts/Install-GameSkills.ps1 -Skills <name>,<name>` (add `-Source C:\src\game-skills` to use a local checkout); refresh with `-Update` only when asked, and commit `.agents/skills/` with `game-skills-lock.json`. Several shared skills overlap the `.codex/skills/` helpers and `Installer/` here; compare before adopting one.
+- Never edit a shared skill inside this repo: change it in game-skills and update. Send lessons that apply to every game back there.
+- `game-manifest.json` at the repo root describes the game for [posh.games](https://posh.games) (`PoshTools/games-landing`). Update it with the `game-manifest` skill when its facts change (platforms, version, price, Steam page, screenshots, measured specs), and check it with `python .agents/skills/game-manifest/scripts/validate_manifest.py`. Never invent prices, store links or hardware specs.
+
 ## Good First Reads
 
 1. `AGENTS.md`
