@@ -10,7 +10,7 @@ namespace GetBricked.Gameplay
         private const float VerticalMagnitude = 0.68f;
         private const float MinimumVertical = 0.1f;
 
-        private readonly Dictionary<int, float> cooldownUntilByBallId = new Dictionary<int, float>();
+        private readonly Dictionary<EntityId, float> cooldownUntilByBallId = new Dictionary<EntityId, float>();
 
         private BreakoutGameController gameController;
         private BreakoutWarpGateWall wall;
@@ -45,7 +45,7 @@ namespace GetBricked.Gameplay
                 return false;
             }
 
-            var ballId = ball.GetInstanceID();
+            var ballId = ball.GetEntityId();
             var now = Time.time;
 
             if (cooldownUntilByBallId.TryGetValue(ballId, out var cooldownUntil) && now < cooldownUntil)

@@ -23,7 +23,7 @@
   "repository": "https://github.com/PoshTools/brickwave84",
   "engine": {
     "name": "Unity",
-    "version": "6000.3.6f1",
+    "version": "6000.7.0f1",
     "renderPipeline": "URP"
   },
   "players": {

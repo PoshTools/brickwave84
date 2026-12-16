@@ -14,17 +14,20 @@ $logPath = Join-Path $projectRoot "Logs\VsCodeBuildWindowsPlayer.log"
 function Resolve-UnityEditor {
     param([string]$ConfiguredPath)
 
+    $projectVersion = Get-Content -Raw -LiteralPath (Join-Path $projectRoot "ProjectSettings\ProjectVersion.txt")
+    $editorVersion = if ($projectVersion -match 'm_EditorVersion:\s*(\S+)') { $Matches[1] } else { throw "Could not read m_EditorVersion from ProjectSettings/ProjectVersion.txt." }
+
     $candidates = @()
     if (-not [string]::IsNullOrWhiteSpace($ConfiguredPath)) {
         $candidates += $ConfiguredPath
     }
 
     if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles)) {
-        $candidates += (Join-Path $env:ProgramFiles "Unity\Hub\Editor\6000.3.6f1\Editor\Unity.exe")
+        $candidates += (Join-Path $env:ProgramFiles "Unity\Hub\Editor\$editorVersion\Editor\Unity.exe")
     }
 
     if (-not [string]::IsNullOrWhiteSpace(${env:ProgramFiles(x86)})) {
-        $candidates += (Join-Path ${env:ProgramFiles(x86)} "Unity\Hub\Editor\6000.3.6f1\Editor\Unity.exe")
+        $candidates += (Join-Path ${env:ProgramFiles(x86)} "Unity\Hub\Editor\$editorVersion\Editor\Unity.exe")
     }
 
     foreach ($candidate in $candidates) {
@@ -38,7 +41,7 @@ function Resolve-UnityEditor {
         return $unityCommand.Source
     }
 
-    throw "Unity 6000.3.6f1 was not found. Set UNITY_EDITOR_PATH to the full Unity.exe path and try again."
+    throw "Unity $editorVersion was not found. Set UNITY_EDITOR_PATH to the full Unity.exe path and try again."
 }
 
 function Build-Player {

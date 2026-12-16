@@ -3728,7 +3728,7 @@ namespace GetBricked.Gameplay
 
         private void ConfigureCamera()
         {
-            activeCamera = Camera.main != null ? Camera.main : UnityEngine.Object.FindFirstObjectByType<Camera>();
+            activeCamera = Camera.main != null ? Camera.main : UnityEngine.Object.FindAnyObjectByType<Camera>();
 
             if (activeCamera == null)
             {

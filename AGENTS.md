@@ -3,7 +3,7 @@
 ## Project Snapshot
 
 - `Brickwave '84` is a functioning Unity 6 brick-breaker / arcade roguelite game in active development.
-- Unity editor version: `6000.3.6f1`.
+- Unity editor version: `6000.7.0f1` (Unity 6.7 LTS).
 - Render pipeline: URP with 2D renderer assets.
 - One enabled build scene: `Assets/Scenes/SampleScene.unity`.
 - The scene stays intentionally light: `Assets/Scripts/Core/BreakoutBootstrap.cs` injects the playable runtime game systems on load.

@@ -9,7 +9,7 @@ namespace GetBricked.Gameplay
         private const float TeleportCooldownSeconds = 0.18f;
 
         private readonly List<BreakoutWarpGatePortal> portals = new List<BreakoutWarpGatePortal>();
-        private readonly Dictionary<int, float> cooldownUntilByBallId = new Dictionary<int, float>();
+        private readonly Dictionary<EntityId, float> cooldownUntilByBallId = new Dictionary<EntityId, float>();
 
         private BreakoutGameController gameController;
         private Func<BreakoutWarpGateSpec, Vector2> resolvePortalPosition;
@@ -65,7 +65,7 @@ namespace GetBricked.Gameplay
                 return false;
             }
 
-            var ballId = ball.GetInstanceID();
+            var ballId = ball.GetEntityId();
             var now = Time.time;
 
             if (cooldownUntilByBallId.TryGetValue(ballId, out var cooldownUntil) && now < cooldownUntil)
@@ -94,7 +94,7 @@ namespace GetBricked.Gameplay
                 return false;
             }
 
-            var ballId = ball.GetInstanceID();
+            var ballId = ball.GetEntityId();
             var now = Time.time;
 
             if (cooldownUntilByBallId.TryGetValue(ballId, out var cooldownUntil) && now < cooldownUntil)

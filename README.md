@@ -4,7 +4,7 @@
 
 ## At A Glance
 
-- Engine: Unity `6000.3.6f1`
+- Engine: Unity 6.7 LTS (`6000.7.0f1`)
 - Render path: URP with 2D renderer
 - Enabled build scenes: `1` (`Assets/Scenes/SampleScene.unity`)
 - Scene structure: the playable board is runtime-generated, not prefab-driven yet
