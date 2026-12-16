@@ -109,7 +109,7 @@ namespace GetBricked.Gameplay
                 scanlineRenderer.enabled = scanlineSprite != null;
                 scanlineRenderer.color = scanlineColor;
                 scanlineRenderer.transform.position = Vector3.zero;
-                scanlineRenderer.transform.localScale = overlayScale;
+                scanlineRenderer.transform.localScale = CalculateStretchScale(scanlineSprite);
             }
         }
 
@@ -143,6 +143,27 @@ namespace GetBricked.Gameplay
             var visibleWidth = visibleHeight * activeCamera.aspect;
             var scale = Mathf.Max(visibleWidth / spriteSize.x, visibleHeight / spriteSize.y);
             return new Vector3(scale, scale, 1f);
+        }
+
+        // The scanline strip is a thin tiling texture, so it stretches to cover the view on both axes
+        // instead of keeping its aspect like the background art.
+        private Vector3 CalculateStretchScale(Sprite sprite)
+        {
+            if (sprite == null || activeCamera == null)
+            {
+                return Vector3.one;
+            }
+
+            var spriteSize = sprite.bounds.size;
+
+            if (spriteSize.x <= 0.001f || spriteSize.y <= 0.001f)
+            {
+                return Vector3.one;
+            }
+
+            var visibleHeight = cameraHalfHeight * 2f;
+            var visibleWidth = visibleHeight * activeCamera.aspect;
+            return new Vector3(visibleWidth / spriteSize.x, visibleHeight / spriteSize.y, 1f);
         }
     }
 }

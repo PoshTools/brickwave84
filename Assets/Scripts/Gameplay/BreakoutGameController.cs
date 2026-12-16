@@ -570,6 +570,7 @@ namespace GetBricked.Gameplay
             missileShotCooldownTimer = Mathf.Max(0f, missileShotCooldownTimer - Time.deltaTime);
             UpdateServeBallRevealDelay();
             UpdateMenuAttractMode();
+            UpdateLaunchAutopilot();
             UpdateGravityPocketInfluence();
             UpdateMagnetStormInfluence();
             UpdateLockstepRows();
@@ -1910,6 +1911,20 @@ namespace GetBricked.Gameplay
 
             FireLaserVolley();
             paddle?.SetAutopilotTarget(ResolveMenuAttractPaddleTargetX());
+        }
+
+        // -autopilot (tooling only): steer the paddle in real runs with the attract-mode targeting.
+        private void UpdateLaunchAutopilot()
+        {
+            if (isMenuAttractModeActive || paddle == null || !GetBricked.Core.BreakoutLaunchOptions.IsAutopilotEnabled)
+            {
+                return;
+            }
+
+            if (roundState == RoundState.Playing)
+            {
+                paddle.SetAutopilotTarget(ResolveMenuAttractPaddleTargetX());
+            }
         }
 
         private void ScheduleMenuAttractRestart()

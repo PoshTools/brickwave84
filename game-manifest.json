@@ -48,21 +48,29 @@
       "processor": "TBD",
       "memory": "TBD",
       "graphics": "TBD",
-      "storage": "TBD"
+      "storage": "500 MB available space"
     },
     "recommended": {
       "os": "Windows 10 64-bit or later",
       "processor": "TBD",
       "memory": "TBD",
       "graphics": "TBD",
-      "storage": "TBD"
+      "storage": "500 MB available space"
     },
-    "basis": "unknown; os from the Unity 6 Windows 64-bit build target, nothing measured yet"
+    "basis": "storage measured 2026-12-16 from the Windows build (157 MB); os from the Unity 6 Windows 64-bit build target; processor, memory and graphics not measured yet"
   },
   "media": {
     "cover": null,
     "icon": null,
-    "screenshots": [],
+    "screenshots": [
+      "docs/media/screenshots/01.png",
+      "docs/media/screenshots/02.png",
+      "docs/media/screenshots/03.png",
+      "docs/media/screenshots/04.png",
+      "docs/media/screenshots/05.png",
+      "docs/media/screenshots/06.png",
+      "docs/media/screenshots/07.png"
+    ],
     "trailer": null
   },
   "playUrl": null,
