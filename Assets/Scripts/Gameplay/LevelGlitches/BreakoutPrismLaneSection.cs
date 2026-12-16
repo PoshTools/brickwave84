@@ -11,7 +11,7 @@ namespace GetBricked.Gameplay
         private const float MaximumHorizontal = 0.86f;
         private const float MinimumVertical = 0.14f;
 
-        private readonly Dictionary<int, float> cooldownUntilByBallId = new Dictionary<int, float>();
+        private readonly Dictionary<EntityId, float> cooldownUntilByBallId = new Dictionary<EntityId, float>();
 
         private BreakoutPrismLaneVisual visual;
         private float refractionSign = 1f;
@@ -39,7 +39,7 @@ namespace GetBricked.Gameplay
                 return;
             }
 
-            var ballId = ball.GetInstanceID();
+            var ballId = ball.GetEntityId();
             var now = Time.time;
 
             if (cooldownUntilByBallId.TryGetValue(ballId, out var cooldownUntil) && now < cooldownUntil)

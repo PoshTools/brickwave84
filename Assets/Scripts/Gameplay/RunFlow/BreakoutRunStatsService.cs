@@ -65,11 +65,11 @@ namespace GetBricked.Gameplay
         private const string DefaultLifetimeKeyPrefix = "Brickwave84.Stats.Lifetime.";
 
         private readonly string lifetimeKeyPrefix;
-        private readonly Dictionary<int, Vector2> lastBallPositions = new Dictionary<int, Vector2>();
-        private readonly List<int> staleBallIds = new List<int>();
+        private readonly Dictionary<EntityId, Vector2> lastBallPositions = new Dictionary<EntityId, Vector2>();
+        private readonly List<EntityId> staleBallIds = new List<EntityId>();
         private BreakoutRunStatsSnapshot currentRun = new BreakoutRunStatsSnapshot();
         private BreakoutRunStatsSnapshot lifetimeStats;
-        private int lastPaddleInstanceId;
+        private EntityId lastPaddleInstanceId;
         private Vector2 lastPaddlePosition;
         private bool hasLastPaddlePosition;
         private bool hasActiveRun;
@@ -301,7 +301,7 @@ namespace GetBricked.Gameplay
                 return;
             }
 
-            var instanceId = paddle.GetInstanceID();
+            var instanceId = paddle.GetEntityId();
             var position = (Vector2)paddle.transform.position;
 
             if (!hasLastPaddlePosition || instanceId != lastPaddleInstanceId)
@@ -343,7 +343,7 @@ namespace GetBricked.Gameplay
                     continue;
                 }
 
-                var instanceId = ball.GetInstanceID();
+                var instanceId = ball.GetEntityId();
                 staleBallIds.Remove(instanceId);
                 var position = (Vector2)ball.transform.position;
 
@@ -369,7 +369,7 @@ namespace GetBricked.Gameplay
 
         private void ResetPaddleDistanceTracking()
         {
-            lastPaddleInstanceId = 0;
+            lastPaddleInstanceId = EntityId.None;
             lastPaddlePosition = Vector2.zero;
             hasLastPaddlePosition = false;
         }

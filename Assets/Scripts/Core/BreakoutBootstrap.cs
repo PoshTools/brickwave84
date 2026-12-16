@@ -8,7 +8,7 @@ namespace GetBricked.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureGameController()
         {
-            if (Object.FindFirstObjectByType<BreakoutGameController>() != null)
+            if (Object.FindAnyObjectByType<BreakoutGameController>() != null)
             {
                 return;
             }
