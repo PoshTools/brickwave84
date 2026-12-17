@@ -33,15 +33,22 @@ games-landing's `hugo.toml` has `buildsBaseURL = "https://play.posh.games/"`: wh
 
 ## The developer's machine
 
-```powershell
-npm i -g wrangler
-wrangler login
-[Environment]::SetEnvironmentVariable('POSH_R2_BUCKET', '<bucket name>', 'User')
-```
+`Publish-WebPackage.ps1` uploads through R2's S3-compatible API, which needs an R2 API token. The user makes it; never create one, read its secret out or type it for them.
 
-Open a new shell afterwards so the variables are there. `wrangler whoami` shows the account. If the login can see several accounts, also set `CLOUDFLARE_ACCOUNT_ID`.
+1. Cloudflare dashboard > R2 > Manage API tokens > Create API token (an **Account** token survives the user leaving; a User token is fine for one person).
+2. Permissions: **Object Read & Write**. Specify bucket: only the posh.games bucket. No expiry, or note when it expires.
+3. Create. Cloudflare shows the **Access Key ID** and **Secret Access Key** once. Set them, with the account id (R2 > Account Details, a 32-character hex string) and the bucket, as user environment variables:
 
-Instead of `wrangler login`, a machine can use an API token: Cloudflare dashboard > My Profile > API Tokens, with R2 edit permission on the account, in `CLOUDFLARE_API_TOKEN`. Keep it out of every repository.
+   ```powershell
+   [Environment]::SetEnvironmentVariable('POSH_R2_ACCESS_KEY_ID', '<access key id>', 'User')
+   [Environment]::SetEnvironmentVariable('POSH_R2_SECRET_ACCESS_KEY', '<secret access key>', 'User')
+   [Environment]::SetEnvironmentVariable('POSH_R2_ACCOUNT_ID', '<account id>', 'User')
+   [Environment]::SetEnvironmentVariable('POSH_R2_BUCKET', '<bucket name>', 'User')
+   ```
+
+Open a new shell afterwards so the variables are there. Keep the keys out of every repository. Nothing needs installing: the script signs its own requests. `CLOUDFLARE_ACCOUNT_ID` works in place of `POSH_R2_ACCOUNT_ID`.
+
+If the script exits 4 with "R2 refused the API keys", the token was revoked, expired or doesn't cover this bucket: make a new one. wrangler and `wrangler login` are no longer needed for publishing.
 
 ## Serving .br files
 

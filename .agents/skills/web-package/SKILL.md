@@ -55,6 +55,10 @@ The result is `Builds/WebPackage/<slug>/` (git-ignored with the rest of `Builds/
 - hashes `Build/` and `StreamingAssets/` into the build id and copies them in under it;
 - writes `latest.json`: slug, title, build id, the manifest's version and prerelease flag, Unity's product and company names, Unity version, size, packaging time, the paths of the four build files and StreamingAssets, and the file list. Warns when the build's version differs from the manifest's.
 
+## Build size
+
+Players download the whole `.data.br` before the game starts, and Cloudflare's edge doesn't cache files over 512 MB (Free, Pro and Business plans), so a bigger one is slow for everyone. Publishing has no size limit (`r2-publish` skill), but keep `.data.br` well under 512 MB: lower texture Max Size and use crunch or ASTC compression in the Web platform's import overrides, compress audio as Vorbis, and leave out what the web version doesn't need. `latest.json`'s `size` and the publish script's warning show where you are.
+
 ## Try it before publishing
 
 ```powershell

@@ -1,8 +1,8 @@
 {
   "source": "PoshTools/game-skills",
   "ref": "main",
-  "commit": "13a0cbfe94c115898df55910011b6558f556ead0",
-  "updated": "2026-12-16",
+  "commit": "5ddd99bfb11caa01ea43dc6006742cab92b43216",
+  "updated": "2026-12-17",
   "skills": [
     "game-manifest",
     "game-skills-setup",
