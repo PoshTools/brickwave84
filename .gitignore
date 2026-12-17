@@ -37,3 +37,6 @@ Thumbs.db
 
 # Claude Code skill links (made by Link-AgentSkills.ps1)
 .claude/skills/
+
+# wrangler cache (r2-publish)
+.wrangler/
