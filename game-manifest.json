@@ -84,11 +84,11 @@
   "purchase": {
     "price": 2.99,
     "currency": "USD",
-    "stripePaymentLink": null
+    "stripePaymentLink": "https://buy.stripe.com/bJeaEW7audXndy86eRfbq02"
   },
   "landing": {
     "weight": 30,
     "colors": ["#b8325a", "#ffd166"]
   },
-  "updated": "2026-12-16"
+  "updated": "2026-12-17"
 }
