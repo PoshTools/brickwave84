@@ -1,6 +1,6 @@
 ---
 name: game-skills-setup
-description: Install, update or link the shared PoshTools/game-skills skills (and the recommended upstream Unity and gamedev skills) in a game repository, check a machine's developer prerequisites, and set up a new game repository with the shared conventions. Use when starting a new game, after cloning or in a new git worktree (skill links), when a shared skill should be updated, when check-prereqs reports something missing, or when asked which skills a game should have.
+description: Install, update or link the shared PoshTools/game-skills skills (and the recommended upstream Unity and gamedev skills) in a game repository, check a machine's developer prerequisites, and set up a new game repository with the shared conventions. Use when starting a new game, after cloning or in a new git worktree (skill links), when a shared skill should be updated, when check-prereqs reports something missing, when asked which skills a game should have, or when a game is on an older Unity than 6.7 LTS or the user asks about upgrading Unity.
 ---
 
 # Game skills setup
@@ -56,9 +56,24 @@ When something is missing, tell the user what, its install command and what it b
 
 ## A new game repository
 
-1. Unity project at the repository root (simplest for every script), URP, Input System. `.gitignore` for Unity plus `Builds/`, `Captures/`, `.claude/skills/`, `*.blend1`; `.gitattributes` sending binaries through Git LFS.
+1. Unity project on **Unity 6.7 LTS** (the newest 6000.7 patch in Unity Hub), at the repository root (simplest for every script), URP, Input System. `.gitignore` for Unity plus `Builds/`, `Captures/`, `.claude/skills/`, `*.blend1`; `.gitattributes` sending binaries through Git LFS.
 2. Install the shared skills and the upstream ones the game needs; link them.
 3. `AGENTS.md` from [templates/AGENTS.template.md](templates/AGENTS.template.md), and `CLAUDE.md` containing just `@AGENTS.md`.
 4. `BuildCommands` from the `unity-batch` skill; the control port from `game-control-port`; `.mcp.json` from `art-pipeline/templates/mcp.json`; the art pipeline if the game has 3D art.
 5. `game-manifest.json` (`game-manifest` skill), so posh.games can list it.
 6. `docs/` for design, art direction and architecture as they're decided (`project-docs` skill).
+
+## Unity version
+
+The studio's games use **Unity 6.7 LTS**; the skills are tested against it. When a game's `ProjectSettings/ProjectVersion.txt` names an older editor (6000.3 or earlier), suggest upgrading to 6.7 LTS, but don't upgrade unasked: it rewrites `ProjectSettings/` and `Packages/`, and the user decides when. When they say yes:
+
+1. Install the editor in Unity Hub with the build support modules the game ships on (Windows, Linux, Web).
+2. On a branch of its own, with the editor closed, let 6.7 upgrade the project with a batch compile:
+
+   ```powershell
+   pwsh .agents/skills/unity-batch/scripts/unity-batch.ps1 -Mode compile -UnityPath "C:\Program Files\Unity\Hub\Editor\<6000.7 version>\Editor\Unity.exe"
+   ```
+
+   It rewrites `ProjectVersion.txt`, so later runs pick 6.7 by themselves. (Not `unity-editor.ps1 open -UnityPath`: it waits for the old version in the window title.) Commit `ProjectSettings/`, `Packages/manifest.json` and `Packages/packages-lock.json` as one upgrade commit.
+3. Compile, run the tests and build every target (`unity-batch` and `build-and-verify` skills). Fix new `CS0618` deprecation warnings.
+4. Update the version in `AGENTS.md` and `engine.version` in `game-manifest.json`.

@@ -16,7 +16,7 @@
   "repository": "https://github.com/PoshTools/my-game",
   "engine": {
     "name": "Unity",
-    "version": "6000.3.29f1",
+    "version": "6000.7.0f1",
     "renderPipeline": "URP"
   },
   "players": {
