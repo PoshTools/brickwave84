@@ -36,7 +36,7 @@
   "languages": ["en"],
   "ageRating": null,
   "platforms": {
-    "web": "coming-soon",
+    "web": "available",
     "windows": "available",
     "macos": "planned",
     "linux": "planned",
