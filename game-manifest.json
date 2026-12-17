@@ -36,7 +36,7 @@
   "languages": ["en"],
   "ageRating": null,
   "platforms": {
-    "web": "planned",
+    "web": "coming-soon",
     "windows": "available",
     "macos": "planned",
     "linux": "planned",
@@ -60,7 +60,7 @@
     "basis": "storage measured 2026-12-16 from the Windows build (157 MB); os from the Unity 6 Windows 64-bit build target; processor, memory and graphics not measured yet"
   },
   "media": {
-    "cover": null,
+    "cover": "docs/media/cover.png",
     "icon": null,
     "screenshots": [
       "docs/media/screenshots/01.png",

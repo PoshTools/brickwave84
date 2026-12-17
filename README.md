@@ -375,6 +375,17 @@ The MSI installs to `Program Files\Brickwave Games\Brickwave 84`, adds a Start M
 
 The GitHub `Unity Build` workflow packages the Windows player into the same MSI and uploads `Brickwave84-<version>.msi` as the build artifact instead of uploading the raw player folder ZIP.
 
+### Web Build
+
+The browser (WebGL / WebAssembly) build is made for [posh.games](https://posh.games) with the shared `web-package` skill:
+
+```powershell
+pwsh .agents/skills/web-package/scripts/New-WebPackage.ps1 -BuildPlayer   # BuildCommands.ReleaseWeb, then package
+python .agents/skills/web-package/scripts/serve_web.py                     # then open http://127.0.0.1:8080/brickwave84
+```
+
+`ReleaseWeb()` builds to `Builds/Release/Web/` with Brotli compression, and the package lands in `Builds/WebPackage/brickwave84/`. Use `127.0.0.1` or `localhost`: browsers accept Brotli only from secure or local origins. The browser build hides the Power Down / Quit Game actions, since a web page can't close itself.
+
 ## Keeping This README Useful
 
 This file should stay aligned with the real playable state of the repo. If gameplay systems, controls, content pools, setup options, stage profiles, pickups, upgrades, themes, or presentation layers change, update this README in the same pass so someone can understand the current game without reading every script first.

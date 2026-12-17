@@ -453,7 +453,7 @@ namespace GetBricked.Gameplay
                 brickSprite,
                 powerUpSprite);
             powerUpService = new BreakoutPowerUpService(pickupSize, pickupFallSpeed, multiBallSpreadAngle, additiveSpriteMaterial);
-            mainMenuService = new BreakoutMainMenuService();
+            mainMenuService = new BreakoutMainMenuService(GetBricked.Core.BreakoutLaunchOptions.CanQuitApplication);
             progressionPageService = new BreakoutProgressionPageService();
             uiRenderer = new BreakoutUiRenderer();
             scoreService = new BreakoutScoreService();
@@ -2647,6 +2647,14 @@ namespace GetBricked.Gameplay
         }
 
         private OverlayAction[] GetOverlayActionsForState(RoundState state)
+        {
+            var actions = BuildOverlayActionsForState(state);
+            return GetBricked.Core.BreakoutLaunchOptions.CanQuitApplication
+                ? actions
+                : Array.FindAll(actions, action => action != OverlayAction.QuitGame);
+        }
+
+        private OverlayAction[] BuildOverlayActionsForState(RoundState state)
         {
             var returnsToMainMenuOnly = activeRunSettings != null
                 && (activeRunSettings.IsRogueMode || activeRunSettings.IsSoloMarathonMode);

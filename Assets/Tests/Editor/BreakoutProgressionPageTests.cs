@@ -66,6 +66,20 @@ public sealed class BreakoutProgressionPageTests
     }
 
     [Test]
+    public void MainMenuWithoutQuitHidesPowerDownAndResolvesRemainingActions()
+    {
+        var service = new BreakoutMainMenuService(includeQuit: false);
+        var actions = service.BuildActions();
+        var view = service.BuildView(new BreakoutMainMenuContext());
+
+        Assert.That(actions, Has.None.EqualTo(BreakoutMainMenuAction.QuitGame));
+        Assert.That(view.ActionLabels, Has.None.EqualTo("Power Down"));
+        Assert.That(view.ActionLabels.Length, Is.EqualTo(actions.Length));
+        Assert.That(service.ResolveAction(actions.Length - 1), Is.EqualTo(actions[actions.Length - 1]));
+        Assert.That(service.ResolveAction(int.MaxValue), Is.Not.EqualTo(BreakoutMainMenuAction.QuitGame));
+    }
+
+    [Test]
     public void MainMenuActionsHaveDistinctIcons()
     {
         var service = new BreakoutMainMenuService();

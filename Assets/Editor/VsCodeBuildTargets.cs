@@ -64,7 +64,7 @@ namespace GetBricked.EditorTools
             UnityEngine.Debug.Log($"VS Code Windows player build succeeded: {outputPath}");
         }
 
-        private static void ApplyInstallerVersion()
+        internal static void ApplyInstallerVersion()
         {
             var versionPath = Path.GetFullPath(Path.Combine(
                 Directory.GetCurrentDirectory(),

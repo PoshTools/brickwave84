@@ -55,9 +55,18 @@ namespace GetBricked.Gameplay
             BreakoutMainMenuAction.QuitGame,
         };
 
+        private readonly BreakoutMainMenuAction[] actions;
+
+        public BreakoutMainMenuService(bool includeQuit = true)
+        {
+            actions = includeQuit
+                ? (BreakoutMainMenuAction[])ActionCatalog.Clone()
+                : Array.FindAll(ActionCatalog, action => action != BreakoutMainMenuAction.QuitGame);
+        }
+
         public BreakoutMainMenuAction[] BuildActions()
         {
-            return (BreakoutMainMenuAction[])ActionCatalog.Clone();
+            return (BreakoutMainMenuAction[])actions.Clone();
         }
 
         public BreakoutUiMenuView BuildView(BreakoutMainMenuContext context)
@@ -87,8 +96,8 @@ namespace GetBricked.Gameplay
 
         public BreakoutMainMenuAction ResolveAction(int selectedActionIndex)
         {
-            var clampedIndex = Math.Max(0, Math.Min(ActionCatalog.Length - 1, selectedActionIndex));
-            return ActionCatalog[clampedIndex];
+            var clampedIndex = Math.Max(0, Math.Min(actions.Length - 1, selectedActionIndex));
+            return actions[clampedIndex];
         }
 
         public string BuildPlaceholderMessage(BreakoutMainMenuAction action)

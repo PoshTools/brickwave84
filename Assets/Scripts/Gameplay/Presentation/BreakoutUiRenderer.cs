@@ -28,6 +28,7 @@ namespace GetBricked.Gameplay
         private const int SpeedGaugeTickCount = 48;
         private const float SpeedGaugeStartAngle = -142f;
         private const float SpeedGaugeSweepAngle = 284f;
+        private const string RetroUiFontResourcePath = "Fonts/CascadiaMono-Regular";
         private static readonly string[] RetroUiFontNames = { "Consolas", "Courier New", "monospace" };
 
         private readonly Dictionary<Sprite, Texture2D> iconTextureCache = new Dictionary<Sprite, Texture2D>();
@@ -1324,7 +1325,7 @@ namespace GetBricked.Gameplay
 
         private void EnsureStyles()
         {
-            retroUiFont ??= Font.CreateDynamicFontFromOSFont(RetroUiFontNames, RetroUiFontSize);
+            retroUiFont ??= CreateRetroUiFont();
 
             hudStyle ??= new GUIStyle(GUI.skin.label)
             {
@@ -1504,38 +1505,59 @@ namespace GetBricked.Gameplay
 
             ApplyRetroFont();
 
-            hudStyle.normal.textColor = palette.TextPrimary;
-            messageStyle.normal.textColor = palette.TextPrimary;
-            pickupStyle.normal.textColor = palette.TextPrimary;
-            setupTitleStyle.normal.textColor = palette.TextPrimary;
-            setupSelectedStyle.normal.textColor = palette.TextPrimary;
-            setupHintStyle.normal.textColor = palette.TextMuted;
-            overlayTitleStyle.normal.textColor = palette.TextPrimary;
-            overlayBodyStyle.normal.textColor = palette.TextMuted;
-            overlayMetricStyle.normal.textColor = palette.TextPrimary;
-            overlayActionStyle.normal.textColor = palette.TextMuted;
-            overlaySelectedActionStyle.normal.textColor = palette.TextPrimary;
-            draftOptionTitleStyle.normal.textColor = palette.TextPrimary;
-            draftOptionBodyStyle.normal.textColor = palette.TextMuted;
-            draftOptionDetailStyle.normal.textColor = palette.TextPrimary;
-            draftHintStyle.normal.textColor = palette.TextMuted;
-            hudButtonStyle.normal.textColor = palette.TextMuted;
-            hudActiveButtonStyle.normal.textColor = palette.TextPrimary;
-            speedMeterCaptionStyle.normal.textColor = palette.TextPrimary;
-            speedMeterValueStyle.normal.textColor = palette.TextMuted;
-            modifierPanelTitleStyle.normal.textColor = palette.TextMuted;
-            modifierPanelLabelStyle.normal.textColor = palette.TextPrimary;
-            modifierPanelTimerStyle.normal.textColor = palette.TextMuted;
-            progressionCardDescriptionStyle.normal.textColor = palette.TextMuted;
-            progressionBadgeStyle.normal.textColor = palette.TextPrimary;
-            brickCounterLabelStyle.normal.textColor = palette.AccentWarm;
-            brickCounterValueStyle.normal.textColor = palette.TextPrimary;
-            upgradePanelStackStyle.normal.textColor = palette.TextPrimary;
-            upgradeTooltipTitleStyle.normal.textColor = palette.TextPrimary;
-            upgradeTooltipBodyStyle.normal.textColor = palette.TextMuted;
-            floatingScoreStyle.normal.textColor = palette.AccentWarm;
-            floatingScoreTagStyle.normal.textColor = palette.AccentPrimary;
-            capsuleMadnessStyle.normal.textColor = palette.AccentWarm;
+            hudStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            messageStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            pickupStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            setupTitleStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            setupSelectedStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            setupHintStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            overlayTitleStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            overlayBodyStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            overlayMetricStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            overlayActionStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            overlaySelectedActionStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            draftOptionTitleStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            draftOptionBodyStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            draftOptionDetailStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            draftHintStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            hudButtonStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            hudActiveButtonStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            speedMeterCaptionStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            speedMeterValueStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            modifierPanelTitleStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            modifierPanelLabelStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            modifierPanelTimerStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            progressionCardDescriptionStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            progressionBadgeStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            brickCounterLabelStyle.normal.textColor = ToGuiColor(palette.AccentWarm);
+            brickCounterValueStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            upgradePanelStackStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            upgradeTooltipTitleStyle.normal.textColor = ToGuiColor(palette.TextPrimary);
+            upgradeTooltipBodyStyle.normal.textColor = ToGuiColor(palette.TextMuted);
+            floatingScoreStyle.normal.textColor = ToGuiColor(palette.AccentWarm);
+            floatingScoreTagStyle.normal.textColor = ToGuiColor(palette.AccentPrimary);
+            capsuleMadnessStyle.normal.textColor = ToGuiColor(palette.AccentWarm);
+        }
+
+        /// <summary>
+        /// The UI ships its own monospace font (Cascadia Mono, SIL OFL) so Windows and the browser lay text out the same.
+        /// OS fonts are only a desktop fallback: browsers can't hand them to Unity (the dynamic font comes back empty and
+        /// every label disappears), so the web build falls back to Unity's built-in runtime font instead.
+        /// </summary>
+        private static Font CreateRetroUiFont()
+        {
+            var bundledFont = Resources.Load<Font>(RetroUiFontResourcePath);
+            if (bundledFont != null)
+            {
+                return bundledFont;
+            }
+
+            Debug.LogWarning($"UI font '{RetroUiFontResourcePath}' is missing from Resources; using a fallback font.");
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+#else
+            return Font.CreateDynamicFontFromOSFont(RetroUiFontNames, RetroUiFontSize);
+#endif
         }
 
         private void ApplyRetroFont()
@@ -2075,7 +2097,7 @@ namespace GetBricked.Gameplay
             else
             {
                 var previousGuiColor = GUI.color;
-                GUI.color = accent;
+                GUI.color = ToGuiColor(accent);
                 GUI.DrawTextureWithTexCoords(rect, iconTexture, textureCoords, true);
                 GUI.color = previousGuiColor;
             }
@@ -2871,7 +2893,7 @@ namespace GetBricked.Gameplay
             DrawOutline(Inflate(rect, 2f), WithAlpha(accent, emphasize ? 0.78f : 0.44f), emphasize ? 2f : 1f);
 
             var previousGuiColor = GUI.color;
-            GUI.color = emphasize ? palette.TextPrimary : WithAlpha(palette.TextMuted, 0.9f);
+            GUI.color = ToGuiColor(emphasize ? palette.TextPrimary : WithAlpha(palette.TextMuted, 0.9f));
             var sprite = ResolveMenuActionSprite(icon);
             var iconTexture = ResolveIconTexture(sprite, out var textureCoords);
 
@@ -2902,7 +2924,7 @@ namespace GetBricked.Gameplay
             }
 
             var previousGuiColor = GUI.color;
-            GUI.color = accent;
+            GUI.color = ToGuiColor(accent);
             GUI.DrawTextureWithTexCoords(new Rect(rect.x + 7f, rect.y + 7f, rect.width - 14f, rect.height - 14f), iconTexture, textureCoords, true);
             GUI.color = previousGuiColor;
         }
@@ -3109,7 +3131,10 @@ namespace GetBricked.Gameplay
                 return rasterizedTexture;
             }
 
-            if (sprite.texture != null && HasVisiblePixels(sprite.texture, sprite.textureRect))
+            // A non-readable texture has no CPU copy to inspect (the web player can't read it back at all), so trust the
+            // imported SVG texture instead of dropping to the placeholder glyph.
+            if (sprite.texture != null
+                && (!sprite.texture.isReadable || HasVisiblePixels(sprite.texture, sprite.textureRect)))
             {
                 textureCoords = GetSpriteTexCoords(sprite);
                 return sprite.texture;
@@ -3314,11 +3339,11 @@ namespace GetBricked.Gameplay
             }
 
             var previousGuiColor = GUI.color;
-            GUI.color = WithAlpha(accent, 0.28f);
+            GUI.color = ToGuiColor(WithAlpha(accent, 0.28f));
             GUI.DrawTexture(Inflate(rect, rect.width * 0.18f), texture, ScaleMode.ScaleToFit, true);
-            GUI.color = accent;
+            GUI.color = ToGuiColor(accent);
             GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit, true);
-            GUI.color = WithAlpha(palette.TextPrimary, 0.26f);
+            GUI.color = ToGuiColor(WithAlpha(palette.TextPrimary, 0.26f));
             GUI.DrawTexture(Inflate(rect, -rect.width * 0.26f), texture, ScaleMode.ScaleToFit, true);
             GUI.color = previousGuiColor;
         }
@@ -3484,9 +3509,9 @@ namespace GetBricked.Gameplay
             var previousTextColor = style.normal.textColor;
             style.normal.textColor = Color.white;
 
-            GUI.color = new Color(0f, 0f, 0f, shadowAlpha);
+            GUI.color = ToGuiColor(new Color(0f, 0f, 0f, shadowAlpha));
             GUI.Label(new Rect(rect.x + 1f, rect.y + 2f, rect.width, rect.height), text, style);
-            GUI.color = color;
+            GUI.color = ToGuiColor(color);
             GUI.Label(rect, text, style);
 
             style.normal.textColor = previousTextColor;
@@ -3630,10 +3655,25 @@ namespace GetBricked.Gameplay
             DrawSolidRect(new Rect(inner.xMax, inner.y, Mathf.Max(0f, outer.xMax - inner.xMax), inner.height), color);
         }
 
+        /// <summary>
+        /// Every IMGUI colour passes through here. Palette colours are authored in gamma (sRGB) space. With Linear
+        /// colour space, desktop players convert IMGUI colours to linear before drawing; the web player skips that step
+        /// but still encodes the output to sRGB, so mid-tones double-encode and dark panels wash out. Converting here
+        /// in the web build only keeps both platforms identical.
+        /// </summary>
+        private static Color ToGuiColor(Color color)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return QualitySettings.activeColorSpace == ColorSpace.Linear ? color.linear : color;
+#else
+            return color;
+#endif
+        }
+
         private static void DrawSolidRect(Rect rect, Color color)
         {
             var previousGuiColor = GUI.color;
-            GUI.color = color;
+            GUI.color = ToGuiColor(color);
             GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill);
             GUI.color = previousGuiColor;
         }
