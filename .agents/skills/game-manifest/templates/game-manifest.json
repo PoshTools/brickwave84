@@ -11,6 +11,7 @@
   "status": "in-development",
   "release": "TBA",
   "version": null,
+  "prerelease": false,
   "publisher": "Posh Games",
   "developer": "Posh Games",
   "repository": "https://github.com/PoshTools/my-game",

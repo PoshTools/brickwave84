@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!--
+  The posh.games web launcher (web-package skill). One page for every game: it reads <builds>/<slug>/latest.json,
+  which r2-publish updates on each publish, and starts the build that file names. Publishing a new build never
+  changes this page.
+
+  The landing site (PoshTools/games-landing) serves a copy at /play/<slug>/ as layouts/play/page.html, with the
+  three data- attributes below filled by Hugo. serve_web.py fills them for the local preview. Keep the two copies
+  the same apart from those attributes.
+-->
+<html lang="en" data-slug="__SLUG__" data-builds="__BUILDS__" data-title="__TITLE__">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no, shrink-to-fit=yes">
+  <meta name="robots" content="noindex">
+  <title>Play · Posh Games</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0c14; color: #ece8f4;
+      font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    #game { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; }
+    #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; background: #0e0c14; text-align: center; padding: 24px; }
+    #overlay[hidden] { display: none; }
+    #title { font-size: 22px; font-weight: 600; letter-spacing: .01em; }
+    #track { width: min(320px, 70vw); height: 6px; border-radius: 3px; background: #2a2536; overflow: hidden; }
+    #bar { width: 0; height: 100%; background: #c4793b; transition: width .15s; }
+    #status { min-height: 1.4em; color: #a59fb4; max-width: 36em; }
+    #overlay.failed #track { display: none; }
+    #overlay.failed #status { color: #ece8f4; }
+    #overlay a { color: #c4793b; }
+    #fullscreen { position: fixed; right: 10px; bottom: 10px; padding: 6px 10px; border: 0; border-radius: 6px;
+      background: rgba(14, 12, 20, .6); color: #ece8f4; font: inherit; font-size: 13px; cursor: pointer; opacity: .55; }
+    #fullscreen:hover { opacity: 1; }
+    #fullscreen[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="game" tabindex="-1"></canvas>
+  <div id="overlay">
+    <div id="title"></div>
+    <div id="track"><div id="bar"></div></div>
+    <div id="status">Loading…</div>
+  </div>
+  <button id="fullscreen" type="button" hidden>Full screen</button>
+  <script>
+  (() => {
+    const root = document.documentElement;
+    const slug = root.dataset.slug;
+    const builds = root.dataset.builds.replace(/\/*$/, "/") + encodeURIComponent(slug) + "/";
+    const canvas = document.getElementById("game");
+    const overlay = document.getElementById("overlay");
+    const bar = document.getElementById("bar");
+    const status = document.getElementById("status");
+    const title = document.getElementById("title");
+    const fullscreen = document.getElementById("fullscreen");
+
+    const setTitle = (name) => {
+      if (!name) return;
+      title.textContent = name;
+      document.title = name + " · Posh Games";
+    };
+    setTitle(root.dataset.title);
+
+    const fail = (message, detail) => {
+      if (detail) console.error(detail);
+      overlay.hidden = false;
+      overlay.classList.add("failed");
+      status.textContent = message + " ";
+      const back = document.createElement("a");
+      back.href = "/games/" + encodeURIComponent(slug) + "/";
+      back.textContent = "Back to the game's page";
+      status.appendChild(back);
+    };
+
+    const loadScript = (src) => new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Couldn't load " + src));
+      document.body.appendChild(script);
+    });
+
+    async function start() {
+      let latest;
+      try {
+        // no-cache: always ask whether a newer build was published. The build files themselves never change.
+        const response = await fetch(builds + "latest.json", { cache: "no-cache" });
+        if (!response.ok) throw new Error("HTTP " + response.status + " for " + builds + "latest.json");
+        latest = await response.json();
+      } catch (e) {
+        fail("This game can't be played in the browser right now.", e);
+        return;
+      }
+      setTitle(latest.title);
+      try {
+        await loadScript(builds + latest.loader);
+      } catch (e) {
+        fail("The game didn't load. Check your connection and reload the page.", e);
+        return;
+      }
+      const config = {
+        dataUrl: builds + latest.data,
+        frameworkUrl: builds + latest.framework,
+        codeUrl: builds + latest.code,
+        streamingAssetsUrl: builds + (latest.streamingAssets || "streaming/" + latest.build),
+        companyName: latest.companyName,
+        productName: latest.productName,
+        productVersion: latest.productVersion || latest.version || "",
+        // Save files written to Application.persistentDataPath reach IndexedDB without the game syncing them.
+        autoSyncPersistentDataPath: true,
+        showBanner: (message, type) => {
+          if (type === "error") fail("The game stopped with an error. Reload the page to try again.", message);
+          else console.warn(message);
+        },
+      };
+      try {
+        const instance = await createUnityInstance(canvas, config, (progress) => {
+          bar.style.width = Math.round(progress * 100) + "%";
+        });
+        window.unityInstance = instance;
+        overlay.hidden = true;
+        fullscreen.hidden = false;
+        fullscreen.onclick = () => instance.SetFullscreen(1);
+        canvas.focus();
+      } catch (e) {
+        fail(/memory/i.test(String(e))
+          ? "Your browser ran out of memory starting the game. Close other tabs, or try a desktop browser."
+          : "The game couldn't start in this browser.", e);
+      }
+    }
+
+    canvas.addEventListener("pointerdown", () => canvas.focus());
+    start();
+  })();
+  </script>
+</body>
+</html>

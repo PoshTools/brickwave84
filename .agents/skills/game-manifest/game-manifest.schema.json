@@ -10,7 +10,7 @@
     "$schema": { "type": "string" },
     "schemaVersion": { "const": 1 },
     "slug": {
-      "description": "Lowercase-with-dashes id. The folder name on posh.games and the web build path: https://play.posh.games/<slug>/. Usually the repository name.",
+      "description": "Lowercase-with-dashes id. The page name on posh.games, the web launcher https://posh.games/play/<slug>/ and the build folder on R2. Usually the repository name.",
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
     },
@@ -29,7 +29,8 @@
       "type": "string",
       "pattern": "^(TBA|\\d{4}(-\\d{2}(-\\d{2})?)?)$"
     },
-    "version": { "description": "The current player version (Unity's bundleVersion), if one is set.", "type": ["string", "null"] },
+    "version": { "description": "The current player version (Unity's bundleVersion), if one is set. major.minor.patch; set it with the game-version skill.", "type": ["string", "null"] },
+    "prerelease": { "description": "True when the current version is a prerelease (a beta or preview, not a full release). Set with the game-version skill. Missing means false.", "type": "boolean" },
     "publisher": { "type": "string" },
     "developer": { "type": "string" },
     "repository": { "type": "string", "format": "uri" },
@@ -106,7 +107,7 @@
       }
     },
     "playUrl": {
-      "description": "Where the browser build plays. Omit to use https://play.posh.games/<slug>/.",
+      "description": "Where the browser build plays, when it is hosted somewhere other than posh.games. Omit to use the launcher at https://posh.games/play/<slug>/.",
       "type": ["string", "null"]
     },
     "stores": {

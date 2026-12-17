@@ -25,11 +25,11 @@ Every game repository keeps a `game-manifest.json` at its root. It is the one pl
 
 | Field | Look in |
 |---|---|
-| `slug` | The GitHub repository name (`git remote get-url origin`), lowercase with dashes. It is also the web build path, so don't change it once the game is listed. |
+| `slug` | The GitHub repository name (`git remote get-url origin`), lowercase with dashes. It also names the web launcher (`posh.games/play/<slug>/`) and the build folder on R2, so don't change it once the game is listed: browser players would lose their saves. |
 | `title` | `ProjectSettings/ProjectSettings.asset` → `productName`, then the README's title |
 | `tagline`, `summary`, `description`, `genres`, `features` | The README (vision, pillars), the design docs (`docs/design.md`, `docs/design/GDD.md`, `Plan/OVERVIEW.md` ...), `AGENTS.md`'s project section. Write for players: what you do and why it's fun, not how it's built. `summary` is one or two sentences; `description` two or three short paragraphs; three to six features. |
 | `status` | `prototype` while it's a greybox, `in-development` once it's playable end to end, `early-access`/`released` only when the user says so |
-| `version` | `ProjectSettings/ProjectSettings.asset` → `bundleVersion`; `null` if it's still Unity's default `0.1` or `1.0` and nobody versions releases |
+| `version`, `prerelease` | Set only by the `game-version` skill, when the user asks: don't change them here. A new manifest takes `version` from `ProjectSettings/ProjectSettings.asset` → `bundleVersion` (`null` if it's still Unity's default `0.1` or `1.0` and nobody versions releases) and `prerelease: false`. |
 | `engine` | `ProjectSettings/ProjectVersion.txt` (`m_EditorVersion`), the render pipeline from `Packages/manifest.json` (`com.unity.render-pipelines.universal` → `URP`, `...high-definition` → `HDRP`) |
 | `repository` | `git remote get-url origin`, as an `https://github.com/...` URL |
 | `players` | The design docs and the code: a networking package in `Packages/manifest.json`, lobby or split-screen code, `AGENTS.md`'s stack section. `label` is what the site shows ("Single player", "1–4 players", "2–8 players online") |

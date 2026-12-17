@@ -1,11 +1,12 @@
 {
   "source": "PoshTools/game-skills",
   "ref": "main",
-  "commit": "445bb38ba6eabaa852f6be0342f68080c44a46c5",
+  "commit": "13a0cbfe94c115898df55910011b6558f556ead0",
   "updated": "2026-12-16",
   "skills": [
     "game-manifest",
     "game-skills-setup",
+    "r2-publish",
     "unity-batch",
     "web-package"
   ]

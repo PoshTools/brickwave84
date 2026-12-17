@@ -1,22 +1,30 @@
-"""Serve a posh.games web package on localhost the way R2 serves it (web-package skill).
+"""Preview a posh.games web package on localhost the way players get it (web-package skill).
 
-The package is served under /<slug>/, as on https://play.posh.games, and the game page also at /<slug> and
-/<slug>/ (r2-publish uploads it under those keys too). Folders aren't served as pages, because R2 doesn't do that.
-Files ending in .br are sent with Content-Encoding: br and the content type of the file inside, so the browser
-decompresses them itself. Nothing is cached, so a new package shows on reload.
+Two servers, like the real thing:
+
+- the site, on --port (8080): the launcher (templates/launcher.html) at /play/<slug>/, as the landing site serves it
+  at https://posh.games/play/<slug>/;
+- the builds, on --builds-port (8081): the package folder under /<slug>/, as R2 serves it at
+  https://play.posh.games/<slug>/. Files ending in .br are sent with Content-Encoding: br and the content type of the
+  file inside, folders aren't served, and CORS allows only the site's origin, as the bucket's CORS policy does.
+
+Being on another port makes the builds another origin, so a missing CORS header fails here as it would live.
+Nothing is cached, so a new package shows on reload.
 
     python .agents/skills/web-package/scripts/serve_web.py                       # Builds/WebPackage/<slug> of this repo
     python .agents/skills/web-package/scripts/serve_web.py Builds/WebPackage/my-game --port 8090
 
-Then open http://127.0.0.1:8080/<slug> (the script prints it). Stop it with Ctrl+C.
+Then open http://127.0.0.1:8080/play/<slug>/ (the script prints it). Stop it with Ctrl+C.
 """
 import argparse
 import functools
+import html
 import http.server
 import json
 import mimetypes
 import pathlib
 import sys
+import threading
 
 TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -32,6 +40,7 @@ TYPES = {
     ".svg": "image/svg+xml",
 }
 ENCODINGS = {".br": "br", ".gz": "gzip"}
+LAUNCHER = pathlib.Path(__file__).resolve().parent.parent / "templates" / "launcher.html"
 
 
 def content_headers(name):
@@ -44,29 +53,28 @@ def content_headers(name):
     return kind, encoding
 
 
-class Handler(http.server.SimpleHTTPRequestHandler):
+class Quiet:
+    def log_message(self, format, *args):
+        # Only failures: a game load is a few hundred requests.
+        if len(args) > 1 and str(args[1])[:1] in "45":
+            super().log_message(format, *args)
+
+
+class BuildsHandler(Quiet, http.server.SimpleHTTPRequestHandler):
+    """The package folder under /<slug>/, like R2 behind its custom domain."""
+
     slug = ""
+    site_origin = ""
 
     def route(self):
-        """Map the request onto the package folder like R2 maps it onto keys. False when there is no such object."""
         path, _, query = self.path.partition("?")
-        if path == "/":
-            return "redirect"
-        if path in (f"/{self.slug}", f"/{self.slug}/"):
-            self.path = "/web/index.html"
-            return True
         if not path.startswith(f"/{self.slug}/"):
             return False
         self.path = path[len(self.slug) + 1:] + ("?" + query if query else "")
         return pathlib.Path(self.translate_path(self.path)).is_file()
 
     def send_routed(self, head):
-        found = self.route()
-        if found == "redirect":
-            self.send_response(302)
-            self.send_header("Location", f"/{self.slug}")
-            self.end_headers()
-        elif not found:
+        if not self.route():
             self.send_error(404, "No such object")
         elif head:
             super().do_HEAD()
@@ -79,6 +87,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_HEAD(self):
         self.send_routed(head=True)
 
+    def do_OPTIONS(self):
+        self.send_response(204 if self.headers.get("Origin") == self.site_origin else 403)
+        self.end_headers()
+
     def guess_type(self, path):
         return content_headers(str(path))[0]
 
@@ -87,10 +99,62 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if encoding:
             self.send_header("Content-Encoding", encoding)
         self.send_header("Cache-Control", "no-store")
+        if self.headers.get("Origin") == self.site_origin:
+            self.send_header("Access-Control-Allow-Origin", self.site_origin)
+            self.send_header("Access-Control-Allow-Methods", "GET, HEAD")
+            self.send_header("Vary", "Origin")
         super().end_headers()
 
 
+class SiteHandler(Quiet, http.server.BaseHTTPRequestHandler):
+    """The launcher at /play/<slug>/, like the landing site."""
+
+    slug = ""
+    builds_url = ""
+    folder = None
+
+    def page(self):
+        try:
+            title = json.loads((self.folder / "latest.json").read_text(encoding="utf-8")).get("title") or self.slug
+        except (OSError, ValueError):
+            title = self.slug
+        text = LAUNCHER.read_text(encoding="utf-8")
+        for token, value in (("__SLUG__", self.slug), ("__BUILDS__", self.builds_url), ("__TITLE__", title)):
+            text = text.replace(token, html.escape(value, quote=True))
+        return text.encode("utf-8")
+
+    def respond(self, head):
+        path = self.path.split("?", 1)[0]
+        play = f"/play/{self.slug}/"
+        if path in ("/", "/play", "/play/", play.rstrip("/")):
+            self.send_response(302)
+            self.send_header("Location", play)
+            self.end_headers()
+            return
+        if path != play:
+            self.send_error(404, "Not the launcher: open " + play)
+            return
+        body = self.page()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if not head:
+            self.wfile.write(body)
+
+    def do_GET(self):
+        self.respond(head=False)
+
+    def do_HEAD(self):
+        self.respond(head=True)
+
+
 class Server(http.server.ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets a second server share a port that is in use, and an old preview would keep
+    # answering. Fail instead.
+    allow_reuse_address = sys.platform != "win32"
+
     def handle_error(self, request, client_address):
         # A reload or a closed tab aborts downloads in flight; that's not worth a traceback.
         if isinstance(sys.exc_info()[1], (ConnectionAbortedError, ConnectionResetError, BrokenPipeError)):
@@ -108,31 +172,44 @@ def find_package():
     sys.exit("ERROR no game-manifest.json here or above: pass the package folder")
 
 
+def listen(port, handler, what):
+    try:
+        return Server(("127.0.0.1", port), handler)
+    except OSError as e:
+        sys.exit(f"ERROR can't listen on port {port} for the {what} ({e}): pass a free one")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("folder", nargs="?", help="the package folder (holds game.json and web/)")
-    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("folder", nargs="?", help="the package folder (holds latest.json and build/)")
+    parser.add_argument("--port", type=int, default=8080, help="the site with the launcher (default 8080)")
+    parser.add_argument("--builds-port", type=int, help="the builds, R2's side (default: --port + 1)")
     args = parser.parse_args()
+    builds_port = args.builds_port or args.port + 1
 
     folder = pathlib.Path(args.folder).resolve() if args.folder else find_package()
-    if not (folder / "web" / "index.html").is_file():
-        sys.exit(f"ERROR {folder} has no web/index.html: make the package first (New-WebPackage.ps1)")
-
     try:
-        Handler.slug = json.loads((folder / "game.json").read_text(encoding="utf-8"))["slug"]
+        latest = json.loads((folder / "latest.json").read_text(encoding="utf-8"))
+        slug = latest["slug"]
     except (OSError, ValueError, KeyError) as e:
-        sys.exit(f"ERROR {folder} has no readable game.json with a slug ({e}): make the package again")
-    handler = functools.partial(Handler, directory=str(folder))
-    try:
-        server = Server(("127.0.0.1", args.port), handler)
-    except OSError as e:
-        sys.exit(f"ERROR can't listen on port {args.port} ({e}): pass --port with a free one")
-    print(f"Serving {folder}")
-    print(f"Play:      http://127.0.0.1:{args.port}/{Handler.slug}")
-    print(f"game.json: http://127.0.0.1:{args.port}/{Handler.slug}/game.json")
+        sys.exit(f"ERROR {folder} has no readable latest.json with a slug ({e}): make the package first (New-WebPackage.ps1)")
+    if not LAUNCHER.is_file():
+        sys.exit(f"ERROR the launcher template is missing ({LAUNCHER}): reinstall the web-package skill")
+
+    site_origin = f"http://127.0.0.1:{args.port}"
+    builds_url = f"http://127.0.0.1:{builds_port}/"
+    BuildsHandler.slug, BuildsHandler.site_origin = slug, site_origin
+    SiteHandler.slug, SiteHandler.builds_url, SiteHandler.folder = slug, builds_url, folder
+
+    builds = listen(builds_port, functools.partial(BuildsHandler, directory=str(folder)), "builds")
+    site = listen(args.port, SiteHandler, "site")
+    threading.Thread(target=builds.serve_forever, daemon=True).start()
+    print(f"Serving {folder} (build {latest.get('build')})")
+    print(f"Play:        {site_origin}/play/{slug}/")
+    print(f"latest.json: {builds_url}{slug}/latest.json")
     print("Ctrl+C stops it.", flush=True)
     try:
-        server.serve_forever()
+        site.serve_forever()
     except KeyboardInterrupt:
         pass
 

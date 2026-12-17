@@ -152,11 +152,17 @@ def check_repo(data, repo, errors, warnings):
         if purchase.get("price") is None:
             warnings.append("purchase: a payment link but no price, so the site shows 'Price TBA'")
 
+    version = data.get("version")
+    if data.get("prerelease") and not version:
+        errors.append("prerelease: true, but there is no version (set both with the game-version skill)")
+    if version and not re.match(r"^\d+\.\d+\.\d+$", version):
+        warnings.append(f"version: {version!r} isn't major.minor.patch; the Windows installer needs that form")
+
     play = data.get("playUrl")
     if play and not play.startswith("https://"):
         errors.append("playUrl: must be an https URL")
     if data.get("platforms", {}).get("web") == "available" and not play:
-        warnings.append(f"platforms.web is available: check https://play.posh.games/{data.get('slug')}/ really serves it")
+        warnings.append(f"platforms.web is available: check https://posh.games/play/{data.get('slug')}/ really plays it (r2-publish skill)")
 
     for where in placeholders(data):
         warnings.append(f"{where}: still a placeholder (TBD/TODO)")

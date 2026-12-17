@@ -60,7 +60,7 @@ When something is missing, tell the user what, its install command and what it b
 2. Install the shared skills and the upstream ones the game needs; link them.
 3. `AGENTS.md` from [templates/AGENTS.template.md](templates/AGENTS.template.md), and `CLAUDE.md` containing just `@AGENTS.md`.
 4. `BuildCommands` from the `unity-batch` skill; the control port from `game-control-port`; `.mcp.json` from `art-pipeline/templates/mcp.json`; the art pipeline if the game has 3D art.
-5. `game-manifest.json` (`game-manifest` skill), so posh.games can list it.
+5. `game-manifest.json` (`game-manifest` skill), so posh.games can list it. Set the first version with the `game-version` skill (`0.1.0 --prerelease` is a fine start) and put its version label in the main menu's bottom-right corner once there is a main menu.
 6. `docs/` for design, art direction and architecture as they're decided (`project-docs` skill).
 
 ## Unity version

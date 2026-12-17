@@ -27,6 +27,8 @@ Follow the `session-start` skill: check git, pull, run the prerequisite check, l
 
 All game code lives in `Assets/<Game>/`. <Assemblies and their dependency order; where pure rules live; scenes and how they're built.>
 
+The main menu shows the version (`v1.3.0`, or `v1.3.0 Prerelease`) in its bottom-right corner, from `GameVersion`. Change the version only when asked, with the `game-version` skill.
+
 ## Art and assets
 
 The art pipeline is the shared one (`art-pipeline` skill), configured by [art-pipeline.json](art-pipeline.json); art sources live in `ArtSource/` (see `ArtSource/AGENTS.md` for this game's art rules). <Game-specific asset rules: categories with gameplay meaning, materials.> When game work needs an asset that doesn't exist, use a placeholder and request it (`art-pipeline` skill, *Suggesting assets*).

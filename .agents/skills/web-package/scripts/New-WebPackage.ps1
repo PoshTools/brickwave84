@@ -3,26 +3,29 @@
   Package a game's Unity web (WebGL/WebAssembly) release build for posh.games hosting (web-package skill).
 
 .DESCRIPTION
-  Takes the release web build (BuildCommands.ReleaseWeb, Brotli compressed) and game-manifest.json, and writes the
-  folder the r2-publish skill uploads:
+  Takes the release web build (BuildCommands.ReleaseWeb, Brotli compressed) and writes the folder the r2-publish
+  skill uploads to <bucket>/<slug>/, laid out exactly as it is in the bucket:
 
     Builds/WebPackage/<slug>/
-      game.json                 game-manifest.json for the site, with media paths pointing into this folder
-      cover.webp
-      icon.webp                 only when the manifest has an icon
-      screenshots/screenshot1.webp ...
-      web/index.html
-      web/Build/Game.loader.js, Game.framework.js.br, Game.wasm.br, Game.data.br
-      web/TemplateData/...
+      latest.json                       which build is current, and the loader settings for it
+      build/<id>.loader.js
+      build/<id>.framework.js.br
+      build/<id>.wasm.br
+      build/<id>.data.br
+      streaming/<id>/...                StreamingAssets, when the build has any
 
-  Unity names the files in Build/ after the build folder ("Web.wasm.br"); they are renamed to Game.* and index.html
-  is updated to match, so every game has the same layout. index.html also gets <base href="/<slug>/web/"> and an
-  absolute StreamingAssets URL, so the same page works at https://play.posh.games/<slug>.
+  <id> is a hash of the build's files, so a build's files never change once published and can be cached forever.
+  Players open the launcher on the landing site (https://posh.games/play/<slug>/), which reads latest.json and loads
+  the files it names: publishing a new build changes latest.json only, never the landing site.
+
+  Players' saves don't depend on these names: Unity derives Application.persistentDataPath from the launcher page's
+  address, which stays the same from build to build.
+
+  Unity's index.html and TemplateData are not packaged: the landing site's launcher replaces them. The product and
+  company names are read from the build's index.html for the loader.
 
   Refuses a build that is not Brotli compressed, has decompression fallback on, carries the development control port,
   or has Unity's do-not-ship folders.
-
-  Needs ffmpeg (with libwebp) to make the .webp images, and Python to run the game-manifest validator.
 
 .EXAMPLE
   pwsh .agents/skills/web-package/scripts/New-WebPackage.ps1 -BuildPlayer
@@ -35,10 +38,7 @@ param(
     [string]$WebBuildDir,
     # Where the package folder goes. Default: Builds/WebPackage at the repository root.
     [string]$OutputDir,
-    [string]$RepositoryRoot,
-    # Base name of the files in web/Build. Keep the default: the hosting layout expects Game.*.
-    [string]$BuildName = 'Game',
-    [ValidateRange(1, 100)] [int]$WebpQuality = 85
+    [string]$RepositoryRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,33 +49,30 @@ function Find-Root {
         if (Test-Path -LiteralPath (Join-Path $dir.FullName 'game-manifest.json')) { return $dir.FullName }
         $dir = $dir.Parent
     }
-    throw 'No game-manifest.json here or above. Write one first (game-manifest skill): the package is built from it.'
-}
-
-function Find-Ffmpeg {
-    $cmd = Get-Command ffmpeg -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($cmd) { return $cmd.Source }
-    # winget's PATH alias reaches only new shells; fall back to the package folder.
-    $hit = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Gyan.FFmpeg*\*\bin\ffmpeg.exe" -ErrorAction SilentlyContinue |
-        Select-Object -First 1 -ExpandProperty FullName
-    if ($hit) { return $hit }
-    throw 'ffmpeg is not installed (it makes the .webp images): winget install Gyan.FFmpeg, then open a new shell.'
+    throw 'No game-manifest.json here or above. Write one first (game-manifest skill): the package takes its slug and version from it.'
 }
 
 function Write-Text($path, $text) {
     [IO.File]::WriteAllText($path, ($text -replace "`r`n", "`n").TrimEnd("`n") + "`n", [Text.UTF8Encoding]::new($false))
 }
 
-# Brotli-decompress a file and report whether its bytes contain a UTF-8 string.
+# Brotli-decompress a file and report whether its bytes contain an ASCII string.
 function Test-BrotliContains($path, $text) {
     $in = [IO.File]::OpenRead($path)
     try {
         $brotli = [IO.Compression.BrotliStream]::new($in, [IO.Compression.CompressionMode]::Decompress)
         $out = [IO.MemoryStream]::new()
         $brotli.CopyTo($out)
-        # Latin-1 maps each byte to one char, so a plain string search finds the UTF-8 bytes of an ASCII text.
+        # Latin-1 maps each byte to one char, so a plain string search finds the bytes of an ASCII text.
         return [Text.Encoding]::Latin1.GetString($out.GetBuffer(), 0, [int]$out.Length).Contains($text)
     } finally { $in.Dispose() }
+}
+
+# A string setting from Unity's index.html (companyName: "Posh Games"), or $null.
+function Get-TemplateSetting($html, $name) {
+    $m = [regex]::Match($html, [regex]::Escape($name) + '\s*:\s*"((?:[^"\\]|\\.)*)"')
+    if ($m.Success) { return ConvertFrom-Json ('"' + $m.Groups[1].Value + '"') }
+    return $null
 }
 
 $root = if ($RepositoryRoot) { (Resolve-Path -LiteralPath $RepositoryRoot).Path } else { Find-Root }
@@ -92,7 +89,7 @@ if (-not $WebBuildDir) {
 }
 if (-not $OutputDir) { $OutputDir = Join-Path $root 'Builds/WebPackage' }
 
-# 1. The manifest must be valid: game.json is made from it and the site trusts it.
+# 1. The manifest must be valid: the slug names the game's folder on R2 and its page on the site.
 $validator = Join-Path $PSScriptRoot '../../game-manifest/scripts/validate_manifest.py'
 if (Test-Path -LiteralPath $validator) {
     $python = (Get-Command python, py -ErrorAction SilentlyContinue | Select-Object -First 1).Source
@@ -139,116 +136,85 @@ if ($files | Where-Object Extension -eq '.gz') {
     throw 'The build is gzip compressed. Set Player Settings > Web > Publishing Settings > Compression Format to Brotli and build again.'
 }
 $loader = @($files | Where-Object Name -like '*.loader.js')
-if ($loader.Count -ne 1) { throw "Expected one *.loader.js in $buildDir, found $($loader.Count). Build into an empty folder." }
+if ($loader.Count -ne 1) { throw "Expected one *.loader.js in $buildDir, found $($loader.Count). Build into an empty folder (and turn off Name Files As Hashes)." }
 $old = $loader[0].Name.Substring(0, $loader[0].Name.Length - '.loader.js'.Length)
 foreach ($part in 'framework.js', 'wasm', 'data') {
     if (Test-Path -LiteralPath (Join-Path $buildDir "$old.$part.br")) { continue }
     if (Test-Path -LiteralPath (Join-Path $buildDir "$old.$part")) {
         throw "Build/$old.$part is not compressed. Set Player Settings > Web > Publishing Settings > Compression Format to Brotli and build again."
     }
-    throw "Build/$old.$part.br is missing. Is this a complete Unity web build?"
+    throw "Build/$old.$part.br is missing. Is this a complete Unity web build? (Name Files As Hashes must be off.)"
 }
+$stray = @($files | Where-Object { -not $_.Name.StartsWith("$old.") })
+if ($stray) { throw "Build/ has files not named $old.*: $($stray.Name -join ', '). Build into an empty folder." }
 if (Test-BrotliContains (Join-Path $buildDir "$old.data.br") 'Control port open on') {
     throw 'This build has the development control port compiled in. Package a release build (ReleaseWeb), made without the control define.'
 }
+$streamingDir = Join-Path $web 'StreamingAssets'
+$streamingFiles = @(if (Test-Path -LiteralPath $streamingDir) { Get-ChildItem -LiteralPath $streamingDir -File -Recurse | Sort-Object FullName })
 
-# 3. Stage the package in a fresh folder, then swap it in.
+# 3. The build id: a hash of every file the build serves, so a changed build never reuses an old one's names.
+$sha = [Security.Cryptography.IncrementalHash]::CreateHash([Security.Cryptography.HashAlgorithmName]::SHA256)
+$hashed = @($files | Sort-Object { $_.Name.Substring($old.Length) } | ForEach-Object { [pscustomobject]@{ Name = 'Build/' + $_.Name.Substring($old.Length); Path = $_.FullName } }) +
+    @($streamingFiles | ForEach-Object { [pscustomobject]@{ Name = 'StreamingAssets/' + [IO.Path]::GetRelativePath($streamingDir, $_.FullName).Replace('\', '/'); Path = $_.FullName } })
+foreach ($h in $hashed) {
+    $sha.AppendData([Text.Encoding]::UTF8.GetBytes($h.Name + "`n"))
+    $sha.AppendData([IO.File]::ReadAllBytes($h.Path))
+}
+$id = ([Convert]::ToHexString($sha.GetHashAndReset())).ToLowerInvariant().Substring(0, 16)
+
+# 4. Stage the package in a fresh folder, then swap it in.
 $out = [IO.Path]::GetFullPath((Join-Path $OutputDir $slug))
 $stage = "$out.tmp"
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
-New-Item -ItemType Directory -Path $stage | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $stage 'build') | Out-Null
 try {
-    Copy-Item -LiteralPath $web -Destination (Join-Path $stage 'web') -Recurse
-
-    # Build/<old>.* -> Build/Game.*, and index.html to match.
-    $stagedBuild = Join-Path $stage 'web/Build'
-    if ($old -cne $BuildName) {
-        foreach ($f in Get-ChildItem -LiteralPath $stagedBuild -File | Where-Object { $_.Name.StartsWith("$old.") }) {
-            Rename-Item -LiteralPath $f.FullName -NewName ($BuildName + $f.Name.Substring($old.Length))
-        }
+    foreach ($f in $files) {
+        Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $stage ('build/' + $id + $f.Name.Substring($old.Length)))
     }
-    $index = Join-Path $stage 'web/index.html'
-    $html = Get-Content -LiteralPath $index -Raw
-    $html = [regex]::Replace($html, '(?<=[/"''])' + [regex]::Escape($old) + '(?=\.(loader\.js|framework\.js|wasm|data|symbols\.json))', $BuildName)
-    foreach ($name in "$BuildName.loader.js", "$BuildName.framework.js.br", "$BuildName.wasm.br", "$BuildName.data.br") {
-        if (-not $html.Contains($name)) { throw "index.html doesn't name Build/$name after renaming. Does the WebGL template spell out the file names (as Unity's Default and Minimal templates do)?" }
-        if (-not (Test-Path -LiteralPath (Join-Path $stagedBuild $name))) { throw "Build/$name is missing after renaming." }
-    }
-    # The page is served at https://play.posh.games/<slug> as well as at <slug>/web/index.html (r2-publish uploads
-    # it under both keys). <base> makes its relative links resolve to /<slug>/web/ from either place. Unity's loader
-    # resolves streamingAssetsUrl against the page URL rather than <base>, so that one becomes absolute.
-    $webRoot = "/$slug/web/"
-    if ($html -match '(?i)<base[\s>]') { throw 'index.html already has a <base> element. Remove it from the WebGL template: the package sets its own.' }
-    $head = [regex]::new('(?i)<head(\s[^>]*)?>')
-    if (-not $head.IsMatch($html)) { throw 'index.html has no <head> element to put <base> in.' }
-    $html = $head.Replace($html, "`$0`n    <base href=`"$webRoot`">", 1)
-    $streaming = [regex]::new('(streamingAssetsUrl\s*:\s*)"StreamingAssets"')
-    if ($streaming.IsMatch($html)) {
-        $html = $streaming.Replace($html, "`$1`"$($webRoot)StreamingAssets`"", 1)
-    } elseif (Test-Path -LiteralPath (Join-Path $stage 'web/StreamingAssets')) {
-        throw 'The build has StreamingAssets but index.html has no streamingAssetsUrl: "StreamingAssets" to make absolute. Use a template that sets it, as Unity''s Default and Minimal do.'
-    }
-    Write-Text $index $html
-
-    # Images: cover, icon and screenshots as WebP.
-    $ffmpeg = $null
-    function Convert-Image($from, $to, $what) {
-        if ($from -match '^https?://') { throw "$what is a URL ($from). Save the image under docs/media/ and point game-manifest.json at the file." }
-        $src = Join-Path $root $from
-        if (-not (Test-Path -LiteralPath $src)) { throw "$what $from does not exist." }
-        $dest = Join-Path $stage $to
-        New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
-        if ([IO.Path]::GetExtension($src) -eq '.webp') { Copy-Item -LiteralPath $src -Destination $dest; return }
-        if (-not $script:ffmpeg) { $script:ffmpeg = Find-Ffmpeg }
-        & $script:ffmpeg -hide_banner -loglevel error -y -i $src -frames:v 1 -c:v libwebp -quality $WebpQuality $dest
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $dest)) { throw "ffmpeg could not convert $from to WebP (does this ffmpeg have libwebp?)." }
+    $streaming = $null
+    if ($streamingFiles) {
+        $streaming = "streaming/$id"
+        Copy-Item -LiteralPath $streamingDir -Destination (Join-Path $stage $streaming) -Recurse
     }
 
-    $media = $manifest.media
-    if (-not $media -or -not $media.cover) { throw 'game-manifest.json has no media.cover. The package needs cover.webp: add a 16:9 cover (game-manifest skill).' }
-    Convert-Image $media.cover 'cover.webp' 'media.cover'
-    $icon = $null
-    if ($media.icon) { Convert-Image $media.icon 'icon.webp' 'media.icon'; $icon = 'icon.webp' }
-    $shots = [Collections.Generic.List[string]]::new()
-    $n = 0
-    foreach ($s in @($media.screenshots)) {
-        if (-not $s) { continue }
-        $n++
-        Convert-Image $s "screenshots/screenshot$n.webp" "media.screenshots[$($n - 1)]"
-        $shots.Add("screenshots/screenshot$n.webp")
+    $html = Get-Content -LiteralPath (Join-Path $web 'index.html') -Raw
+    $productName = Get-TemplateSetting $html 'productName'
+    $companyName = Get-TemplateSetting $html 'companyName'
+    $productVersion = Get-TemplateSetting $html 'productVersion'
+    if (-not $productName -or -not $companyName) {
+        Write-Warning "The build's index.html doesn't set productName and companyName (a custom WebGL template?). Using the manifest's title and publisher; Unity names the save folder after them, so keep them stable."
+        if (-not $productName) { $productName = $manifest.title }
+        if (-not $companyName) { $companyName = $manifest.publisher ?? 'Posh Games' }
     }
-    if ($n -eq 0) { Write-Warning 'game-manifest.json has no screenshots; the package has none.' }
+    if ($manifest.version -and $productVersion -and $productVersion -ne $manifest.version) {
+        Write-Warning "The build is version $productVersion but game-manifest.json says $($manifest.version). Set the version with the game-version skill and rebuild."
+    }
 
-    # game.json: the manifest as players' pages see it, with paths into this folder. The repository URL and the
-    # editor schema link are left out: the file is public, and the repositories are private.
-    $webFiles = @(Get-ChildItem -LiteralPath (Join-Path $stage 'web') -File -Recurse | ForEach-Object {
-        [IO.Path]::GetRelativePath($stage, $_.FullName).Replace('\', '/')
-    } | Sort-Object)
-    $webSize = (Get-ChildItem -LiteralPath (Join-Path $stage 'web') -File -Recurse | Measure-Object Length -Sum).Sum
-    $game = [ordered]@{}
-    foreach ($p in $manifest.PSObject.Properties) {
-        if ($p.Name -in '$schema', 'repository') { continue }
-        $game[$p.Name] = $p.Value
-    }
-    $game.media = [ordered]@{
-        cover       = 'cover.webp'
-        icon        = $icon
-        screenshots = [object[]]$shots.ToArray()
-        trailer     = $media.trailer
-    }
     $unityVersion = if ($unityProject) {
         (Select-String -LiteralPath (Join-Path $unityProject 'ProjectSettings/ProjectVersion.txt') -Pattern '^m_EditorVersion: (.+)$').Matches[0].Groups[1].Value.Trim()
     }
-    $game.web = [ordered]@{
-        entry        = 'web/index.html'
-        buildName    = $BuildName
-        compression  = 'br'
-        size         = [long]$webSize
-        unityVersion = $unityVersion
-        packaged     = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-        files        = [object[]]$webFiles
+    $packaged = @(Get-ChildItem -LiteralPath $stage -File -Recurse | ForEach-Object { [IO.Path]::GetRelativePath($stage, $_.FullName).Replace('\', '/') } | Sort-Object)
+    $latest = [ordered]@{
+        slug           = $slug
+        title          = $manifest.title
+        build          = $id
+        version        = $manifest.version
+        prerelease     = [bool]$manifest.prerelease
+        productName    = $productName
+        companyName    = $companyName
+        productVersion = $productVersion
+        unityVersion   = $unityVersion
+        packaged       = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+        size           = [long](Get-ChildItem -LiteralPath $stage -File -Recurse | Measure-Object Length -Sum).Sum
+        loader         = "build/$id.loader.js"
+        framework      = "build/$id.framework.js.br"
+        code           = "build/$id.wasm.br"
+        data           = "build/$id.data.br"
+        streamingAssets = $streaming
+        files          = [object[]]$packaged
     }
-    Write-Text (Join-Path $stage 'game.json') ($game | ConvertTo-Json -Depth 32)
+    Write-Text (Join-Path $stage 'latest.json') ($latest | ConvertTo-Json -Depth 8)
 
     if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Recurse -Force }
     Move-Item -LiteralPath $stage -Destination $out
@@ -257,8 +223,8 @@ try {
     throw
 }
 
-# 4. Report.
-Write-Host "Packaged $($manifest.title) ($slug) at $out"
+# 5. Report.
+Write-Host "Packaged $($manifest.title) ($slug), build $id, at $out"
 $total = 0
 foreach ($f in Get-ChildItem -LiteralPath $out -File -Recurse | Sort-Object FullName) {
     $total += $f.Length
@@ -266,5 +232,5 @@ foreach ($f in Get-ChildItem -LiteralPath $out -File -Recurse | Sort-Object Full
 }
 Write-Host ("  {0,10:N1} MB  in all" -f ($total / 1MB))
 Write-Host ""
-Write-Host "Try it:   python $(Join-Path $PSScriptRoot 'serve_web.py') `"$out`"   (then http://127.0.0.1:8080/$slug)"
+Write-Host "Try it:   python $(Join-Path $PSScriptRoot 'serve_web.py') `"$out`"   (then http://127.0.0.1:8080/play/$slug/)"
 Write-Host "Publish:  r2-publish skill (only when the user asks)"

@@ -381,10 +381,11 @@ The browser (WebGL / WebAssembly) build is made for [posh.games](https://posh.ga
 
 ```powershell
 pwsh .agents/skills/web-package/scripts/New-WebPackage.ps1 -BuildPlayer   # BuildCommands.ReleaseWeb, then package
-python .agents/skills/web-package/scripts/serve_web.py                     # then open http://127.0.0.1:8080/brickwave84
+python .agents/skills/web-package/scripts/serve_web.py                     # then open http://127.0.0.1:8080/play/brickwave84/
+pwsh .agents/skills/r2-publish/scripts/Publish-WebPackage.ps1 -DryRun     # what publishing would upload
 ```
 
-`ReleaseWeb()` builds to `Builds/Release/Web/` with Brotli compression, and the package lands in `Builds/WebPackage/brickwave84/`. Use `127.0.0.1` or `localhost`: browsers accept Brotli only from secure or local origins. The browser build hides the Power Down / Quit Game actions, since a web page can't close itself.
+`ReleaseWeb()` builds to `Builds/Release/Web/` with Brotli compression, and the package lands in `Builds/WebPackage/brickwave84/`: `latest.json` plus the build's files, named by a hash of their contents. Players open the shared launcher at `https://posh.games/play/brickwave84/`, which reads `brickwave84/latest.json` from the R2 bucket (`https://play.posh.games/`) and starts the build it names, so publishing a build (`r2-publish` skill, without `-DryRun`) never touches the landing site. `serve_web.py` mirrors that split locally: the launcher on port 8080 and the build on 8081. Open it on `127.0.0.1`: browsers accept Brotli only from secure or local origins, and the local CORS policy allows that origin. The browser build hides the Power Down / Quit Game actions, since a web page can't close itself.
 
 ## Keeping This README Useful
 
